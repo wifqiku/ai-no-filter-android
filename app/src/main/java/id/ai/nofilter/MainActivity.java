@@ -40,15 +40,13 @@ public class MainActivity extends Activity {
     private TextView status;
     private Button sendButton;
     private JSONArray history = new JSONArray();
-    private String model = "meta-llama/llama-3.3-70b-instruct:free";
+    private String model = "nvidia/nemotron-3-ultra-550b-a55b:free";
     private String endpoint = "https://openrouter.ai/api/v1/chat/completions";
     private volatile HttpURLConnection activeConnection;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
-        model = prefs.getString("model", model);
-        endpoint = prefs.getString("endpoint", endpoint);
         loadHistory();
         buildUi();
         if (history.length() == 0) {
@@ -64,42 +62,96 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
+
+    private android.graphics.drawable.GradientDrawable rounded(int color, int radius) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(color); d.setCornerRadius(dp(radius)); return d;
+    }
+
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(14, 8, 14, 8);
-        root.setBackgroundColor(0xFFF7F7F8);
+        root.setPadding(dp(14), dp(8), dp(14), dp(10));
+        root.setBackgroundColor(0xFFFFFFFF);
+
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("AI No Filter", 21); title.setTypeface(null, Typeface.BOLD);
+        header.setPadding(dp(2), dp(4), dp(2), dp(10));
+        TextView title = text("AI No Filter", 20);
+        title.setTypeface(null, Typeface.BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        Button fresh = new Button(this); fresh.setText("Chat baru");
-        fresh.setOnClickListener(v -> new AlertDialog.Builder(this).setMessage("Hapus percakapan di perangkat ini?").setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->clearHistory()).show());
+        Button fresh = new Button(this); fresh.setText("＋");
+        fresh.setTextSize(17); fresh.setMinWidth(dp(44));
+        fresh.setOnClickListener(v -> new AlertDialog.Builder(this)
+            .setMessage("Mulai percakapan baru? Riwayat percakapan saat ini akan dihapus.")
+            .setNegativeButton("Batal",null)
+            .setPositiveButton("Chat baru",(d,w)->clearHistory()).show());
         header.addView(fresh);
-        Button settings = new Button(this); settings.setText("Setelan");
+        Button settings = new Button(this); settings.setText("⋮");
+        settings.setTextSize(20); settings.setMinWidth(dp(44));
         settings.setOnClickListener(v -> showSettings()); header.addView(settings);
         root.addView(header);
-        status = text("Satu AI utama • streaming • tanpa fallback berbayar", 12);
-        status.setTextColor(0xFF666666); root.addView(status);
+
+        status = text("AI utama • siap membantu", 12);
+        status.setTextColor(0xFF777777);
+        status.setPadding(dp(2), 0, 0, dp(6));
+        root.addView(status);
+
         scroll = new ScrollView(this);
-        messages = new LinearLayout(this); messages.setOrientation(LinearLayout.VERTICAL); messages.setPadding(0,10,0,10);
+        scroll.setFillViewport(true);
+        messages = new LinearLayout(this);
+        messages.setOrientation(LinearLayout.VERTICAL);
+        messages.setPadding(dp(2), dp(12), dp(2), dp(12));
         scroll.addView(messages);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout composer = new LinearLayout(this); composer.setGravity(Gravity.CENTER_VERTICAL);
-        prompt = new EditText(this); prompt.setHint("Tulis pesan..."); prompt.setMinLines(1); prompt.setMaxLines(4);
+
+        LinearLayout composer = new LinearLayout(this);
+        composer.setGravity(Gravity.CENTER_VERTICAL);
+        composer.setPadding(dp(12), dp(3), dp(5), dp(3));
+        composer.setBackground(rounded(0xFFF2F2F2, 28));
+        prompt = new EditText(this);
+        prompt.setHint("Tanyakan apa saja");
+        prompt.setTextSize(16);
+        prompt.setMinLines(1); prompt.setMaxLines(5);
+        prompt.setBackgroundColor(0x00000000);
+        prompt.setPadding(dp(8), dp(9), dp(6), dp(9));
+        prompt.setGravity(Gravity.CENTER_VERTICAL);
         composer.addView(prompt, new LinearLayout.LayoutParams(0, -2, 1));
-        sendButton = new Button(this); sendButton.setText("Kirim");
-        sendButton.setOnClickListener(v -> sendMessage()); composer.addView(sendButton);
-        root.addView(composer);
+        sendButton = new Button(this);
+        sendButton.setText("↑");
+        sendButton.setTextSize(21);
+        sendButton.setTextColor(0xFFFFFFFF);
+        sendButton.setAllCaps(false);
+        sendButton.setMinWidth(dp(46));
+        sendButton.setBackground(rounded(0xFF202123, 24));
+        sendButton.setOnClickListener(v -> sendMessage());
+        composer.addView(sendButton, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+        cp.setMargins(0, dp(6), 0, 0);
+        root.addView(composer, cp);
         setContentView(root);
     }
 
+    private TextView makeBubble(String who, String body) {
+        boolean user = who.equals("Kamu");
+        TextView bubble = text(body, 15);
+        bubble.setTextColor(0xFF202123);
+        bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
+        bubble.setBackground(rounded(user ? 0xFFF0F0F0 : 0xFFFFFFFF, 18));
+        bubble.setMaxWidth((int)(getResources().getDisplayMetrics().widthPixels * 0.86f));
+        return bubble;
+    }
+
     private void addBubble(String who, String body) {
-        TextView bubble = text(who + "\n" + body, 15);
-        bubble.setPadding(14, 10, 14, 10);
-        bubble.setBackgroundColor(who.equals("Kamu") ? 0xFFE5E7EB : 0xFFFFFFFF);
+        boolean user = who.equals("Kamu");
+        LinearLayout line = new LinearLayout(this);
+        line.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
+        TextView bubble = makeBubble(who, body);
+        line.addView(bubble, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 5, 0, 5); messages.addView(bubble, lp);
+        lp.setMargins(0, dp(4), 0, dp(7));
+        messages.addView(line, lp);
         if (scroll != null) scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
     }
 
@@ -151,9 +203,13 @@ public class MainActivity extends Activity {
         prompt.setText("");
         ((InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(prompt.getWindowToken(), 0);
         addMessage("Kamu", message);
-        TextView answer = text("AI No Filter\n", 15);
-        answer.setPadding(14,10,14,10); answer.setBackgroundColor(0xFFFFFFFF);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,5,0,5); messages.addView(answer, lp);
+        LinearLayout answerLine = new LinearLayout(this);
+        answerLine.setGravity(Gravity.LEFT);
+        TextView answer = makeBubble("AI No Filter", "");
+        answerLine.addView(answer, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams answerLp = new LinearLayout.LayoutParams(-1,-2);
+        answerLp.setMargins(0, dp(4), 0, dp(7));
+        messages.addView(answerLine, answerLp);
         sendButton.setEnabled(false);
         status.setText("Sedang menjawab...");
         JSONArray requestHistory = new JSONArray(history.toString());
@@ -213,10 +269,10 @@ public class MainActivity extends Activity {
 
     private String explainError(int code, String raw) {
         if (code == 401) return "API key tidak valid. Periksa kembali kunci di Setelan.";
-        if (code == 402 || code == 429) return "Kuota atau batas penggunaan model sedang habis. Coba lagi nanti atau pilih model gratis lain.";
+        if (code == 402 || code == 429) return "Kuota gratis model sedang habis atau server sedang padat. Coba lagi nanti; aplikasi tidak akan beralih ke model berbayar.";
         if (code == 404) return "Model atau endpoint tidak ditemukan. Periksa Model ID dan endpoint.";
         if (code >= 500) return "Server penyedia AI sedang bermasalah. Coba beberapa saat lagi.";
-        return "Permintaan ditolak (HTTP "+code+"). Periksa pengaturan model dan API key.";
+        return "Permintaan ditolak (HTTP "+code+"). Periksa API key atau coba lagi nanti.";
     }
 
     private SecretKey getOrCreateSecretKey() throws Exception {
@@ -259,22 +315,24 @@ public class MainActivity extends Activity {
     }
 
     private void showSettings() {
-        LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(20,8,20,0);
-        EditText key = new EditText(this); key.setHint("API key (OpenRouter)"); key.setSingleLine(true);
-        String existing = getApiKey(); if(!existing.isEmpty()) key.setText(existing);
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20),dp(8),dp(20),0);
+        EditText key = new EditText(this);
+        key.setHint("Tempel API key OpenRouter");
+        key.setSingleLine(true);
+        String existing = getApiKey();
+        if(!existing.isEmpty()) key.setText(existing);
         key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        EditText modelInput = new EditText(this); modelInput.setHint("Model ID"); modelInput.setText(model);
-        EditText urlInput = new EditText(this); urlInput.setHint("Endpoint API"); urlInput.setText(endpoint);
-        TextView note = text("Satu AI utama melalui endpoint kompatibel OpenAI. API key dienkripsi memakai Android Keystore. Pilih model gratis di akun penyedia; aplikasi tidak akan pindah ke layanan berbayar otomatis.",12);
-        form.addView(key); form.addView(modelInput); form.addView(urlInput); form.addView(note);
-        new AlertDialog.Builder(this).setTitle("Setelan AI").setView(form).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
-            model=modelInput.getText().toString().trim(); endpoint=urlInput.getText().toString().trim();
-            if(model.isEmpty()) model="meta-llama/llama-3.3-70b-instruct:free";
-            if(endpoint.isEmpty()) endpoint="https://openrouter.ai/api/v1/chat/completions";
-            saveApiKey(key.getText().toString().trim());
-            prefs.edit().putString("model",model).putString("endpoint",endpoint).apply();
-            status.setText("Setelan disimpan • satu AI aktif");
-        }).show();
+        TextView note = text("Aplikasi memakai satu model utama: NVIDIA Nemotron 3 Ultra (gratis melalui OpenRouter saat kuota tersedia). Tidak ada perpindahan otomatis ke model atau layanan berbayar. API key dienkripsi di perangkat.",13);
+        note.setPadding(0,dp(10),0,0);
+        form.addView(key); form.addView(note);
+        new AlertDialog.Builder(this).setTitle("Koneksi AI").setView(form)
+            .setNegativeButton("Batal",null)
+            .setPositiveButton("Simpan",(d,w)->{
+                saveApiKey(key.getText().toString().trim());
+                status.setText("Satu AI utama • setelan disimpan");
+            }).show();
     }
 
     @Override protected void onDestroy() {
