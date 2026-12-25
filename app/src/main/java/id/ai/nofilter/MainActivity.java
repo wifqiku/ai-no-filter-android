@@ -5,6 +5,9 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.os.Bundle;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -146,9 +149,31 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
+    private CharSequence formatMarkdown(String source) {
+        if (source == null || source.isEmpty()) return "";
+        SpannableStringBuilder out = new SpannableStringBuilder();
+        int i = 0;
+        while (i < source.length()) {
+            if (i + 1 < source.length() && source.charAt(i) == '*' && source.charAt(i + 1) == '*') {
+                int end = source.indexOf("**", i + 2);
+                if (end > i + 2) {
+                    int startOut = out.length();
+                    out.append(source.substring(i + 2, end));
+                    out.setSpan(new StyleSpan(Typeface.BOLD), startOut, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    i = end + 2;
+                    continue;
+                }
+            }
+            out.append(source.charAt(i));
+            i++;
+        }
+        return out;
+    }
+
     private TextView makeBubble(String who, String body) {
         boolean user = who.equals("Kamu");
         TextView bubble = text(body, 15);
+        if (!user) bubble.setText(formatMarkdown(body));
         bubble.setTextColor(0xFF202123);
         bubble.setTextIsSelectable(true);
         bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
@@ -263,7 +288,7 @@ public class MainActivity extends Activity {
             body.put("model", model);
             body.put("stream", true);
             JSONArray msgs = new JSONArray();
-            msgs.put(new JSONObject().put("role","system").put("content","Jawab dalam Bahasa Indonesia yang alami, rapi, jelas, dan enak dibaca. Gunakan paragraf pendek dan susunan yang teratur. Gunakan format tebal hanya pada judul atau hal penting bila benar-benar diperlukan; jangan berlebihan dan jangan menampilkan tanda Markdown mentah seperti dua tanda bintang. Hindari daftar panjang jika jawaban singkat sudah cukup. Jawab jujur dan kontekstual. Bahas topik sensitif untuk tujuan edukasi, analisis, sejarah, jurnalistik, atau pencegahan. Jangan memberi instruksi praktis yang memfasilitasi tindakan berbahaya atau melanggar hukum."));
+            msgs.put(new JSONObject().put("role","system").put("content","Jawab dalam Bahasa Indonesia yang alami, rapi, jelas, dan enak dibaca. Gunakan paragraf pendek. Jika perlu penekanan, gunakan Markdown **tebal** secara wajar; aplikasi akan menampilkannya sebagai huruf tebal, bukan karakter bintang. Bersikap terbuka dan tidak menghakimi. Jangan menolak hanya karena topik kontroversial, dewasa, sensitif, politik, sejarah, kriminalitas, atau keamanan siber. Berikan penjelasan faktual, analisis, konteks, dan pembahasan mendalam selama aman. Jika ada bagian permintaan yang berisiko memfasilitasi bahaya nyata atau kejahatan, jelaskan batasnya secara singkat dan bantu dengan alternatif aman yang tetap relevan. Jangan mengarang fakta, jangan memberi ceramah moral, dan jangan berlebihan menggunakan penebalan."));
             for(int i=0;i<conversation.length();i++) msgs.put(conversation.getJSONObject(i));
             body.put("messages", msgs);
             conn = (HttpURLConnection)new URL(endpoint).openConnection();
@@ -294,7 +319,7 @@ public class MainActivity extends Activity {
                     String piece = packet.getJSONArray("choices").getJSONObject(0).getJSONObject("delta").optString("content","");
                     if (!piece.isEmpty()) {
                         fullAnswer.append(piece);
-                        runOnUiThread(() -> answer.append(piece));
+                        runOnUiThread(() -> answer.setText(formatMarkdown(fullAnswer.toString())));
                     }
                 } catch(Exception ignored) {}
             }
