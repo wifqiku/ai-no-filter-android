@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private Button sendButton;
     private JSONArray history = new JSONArray();
-    private String model = "openrouter/free";
+    private String model = "z-ai/glm-5.3:free";
     private String endpoint = "https://openrouter.ai/api/v1/chat/completions";
     private volatile HttpURLConnection activeConnection;
 
