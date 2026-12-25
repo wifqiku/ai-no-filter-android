@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private Button sendButton;
     private JSONArray history = new JSONArray();
-    private String model = "cognitivecomputations/dolphin-mistral-24b-venice-edition:free";
+    private String model = "openrouter/free";
     private String endpoint = "https://openrouter.ai/api/v1/chat/completions";
     private volatile HttpURLConnection activeConnection;
 
@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
         settings.setOnClickListener(v -> showSettings()); header.addView(settings);
         root.addView(header);
 
-        status = text("Venice Uncensored • siap membantu", 12);
+        status = text("Model Gratis Otomatis • siap membantu", 12);
         status.setTextColor(0xFF777777);
         status.setPadding(dp(2), 0, 0, dp(6));
         root.addView(status);
@@ -365,14 +365,14 @@ public class MainActivity extends Activity {
         String existing = getApiKey();
         if(!existing.isEmpty()) key.setText(existing);
         key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        TextView note = text("Aplikasi memakai satu model utama: Venice Uncensored – Dolphin Mistral 24B (gratis melalui OpenRouter saat kuota tersedia). Model ini dirancang lebih sedikit membatasi respons, tetapi tidak menjamin semua permintaan dapat dipenuhi. Tidak ada perpindahan otomatis ke model atau layanan berbayar. API key dienkripsi di perangkat.",13);
+        TextView note = text("Aplikasi memakai OpenRouter Free Models Router (openrouter/free), yang otomatis memilih model gratis yang tersedia. Model yang dipakai dapat berubah setiap permintaan dan tidak dijamin selalu sama atau selalu tersedia. Tidak ada perpindahan ke model berbayar. API key dienkripsi di perangkat.",13);
         note.setPadding(0,dp(10),0,0);
         form.addView(key); form.addView(note);
         new AlertDialog.Builder(this).setTitle("Koneksi AI").setView(form)
             .setNegativeButton("Batal",null)
             .setPositiveButton("Simpan",(d,w)->{
                 saveApiKey(key.getText().toString().trim());
-                status.setText("Venice Uncensored • setelan disimpan");
+                status.setText("Model Gratis Otomatis • setelan disimpan");
             }).show();
     }
 
