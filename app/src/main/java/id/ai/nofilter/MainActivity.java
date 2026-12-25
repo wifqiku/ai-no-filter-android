@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private Button sendButton;
     private JSONArray history = new JSONArray();
-    private String model = "nvidia/nemotron-3-ultra-550b-a55b:free";
+    private String model = "google/gemma-4-26b-a4b-it:free";
     private String endpoint = "https://openrouter.ai/api/v1/chat/completions";
     private volatile HttpURLConnection activeConnection;
 
@@ -342,7 +342,7 @@ public class MainActivity extends Activity {
         String existing = getApiKey();
         if(!existing.isEmpty()) key.setText(existing);
         key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        TextView note = text("Aplikasi memakai satu model utama: NVIDIA Nemotron 3 Ultra (gratis melalui OpenRouter saat kuota tersedia). Tidak ada perpindahan otomatis ke model atau layanan berbayar. API key dienkripsi di perangkat.",13);
+        TextView note = text("Aplikasi memakai satu model utama: Google Gemma 4 26B A4B (gratis melalui OpenRouter saat kuota tersedia). Tidak ada perpindahan otomatis ke model atau layanan berbayar. API key dienkripsi di perangkat.",13);
         note.setPadding(0,dp(10),0,0);
         form.addView(key); form.addView(note);
         new AlertDialog.Builder(this).setTitle("Koneksi AI").setView(form)
