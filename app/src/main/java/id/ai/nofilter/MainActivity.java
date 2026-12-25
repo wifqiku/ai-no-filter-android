@@ -212,7 +212,9 @@ public class MainActivity extends Activity {
         messages.addView(answerLine, answerLp);
         sendButton.setEnabled(false);
         status.setText("Sedang menjawab...");
-        JSONArray requestHistory = new JSONArray(history.toString());
+        JSONArray requestHistory;
+        try { requestHistory = new JSONArray(history.toString()); }
+        catch (Exception e) { requestHistory = new JSONArray(); }
         executor.execute(() -> requestReply(key, requestHistory, answer));
     }
 
