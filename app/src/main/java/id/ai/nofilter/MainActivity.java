@@ -215,7 +215,8 @@ public class MainActivity extends Activity {
         JSONArray requestHistory;
         try { requestHistory = new JSONArray(history.toString()); }
         catch (Exception e) { requestHistory = new JSONArray(); }
-        executor.execute(() -> requestReply(key, requestHistory, answer));
+        final JSONArray historyForRequest = requestHistory;
+        executor.execute(() -> requestReply(key, historyForRequest, answer));
     }
 
     private void requestReply(String key, JSONArray conversation, TextView answer) {
