@@ -150,10 +150,22 @@ public class MainActivity extends Activity {
         boolean user = who.equals("Kamu");
         TextView bubble = text(body, 15);
         bubble.setTextColor(0xFF202123);
+        bubble.setTextIsSelectable(true);
         bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
         bubble.setBackground(rounded(user ? 0xFFF0F0F0 : 0xFFFFFFFF, 18));
         bubble.setMaxWidth((int)(getResources().getDisplayMetrics().widthPixels * 0.86f));
         return bubble;
+    }
+
+    private void copyText(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            Toast.makeText(this, "Belum ada teks untuk disalin.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.content.ClipboardManager clipboard =
+            (android.content.ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Jawaban AI No Filter", value));
+        Toast.makeText(this, "Teks berhasil disalin.", Toast.LENGTH_SHORT).show();
     }
 
     private void addBubble(String who, String body) {
@@ -217,9 +229,20 @@ public class MainActivity extends Activity {
         ((InputMethodManager)getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(prompt.getWindowToken(), 0);
         addMessage("Kamu", message);
         LinearLayout answerLine = new LinearLayout(this);
+        answerLine.setOrientation(LinearLayout.VERTICAL);
         answerLine.setGravity(Gravity.LEFT);
         TextView answer = makeBubble("AI No Filter", "");
         answerLine.addView(answer, new LinearLayout.LayoutParams(-2, -2));
+        Button copyAnswer = new Button(this);
+        copyAnswer.setText("Salin");
+        copyAnswer.setTextSize(12);
+        copyAnswer.setAllCaps(false);
+        copyAnswer.setMinHeight(dp(34));
+        copyAnswer.setMinimumHeight(dp(34));
+        copyAnswer.setOnClickListener(v -> copyText(answer.getText().toString()));
+        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(-2, dp(38));
+        copyLp.setMargins(dp(4), dp(1), 0, 0);
+        answerLine.addView(copyAnswer, copyLp);
         LinearLayout.LayoutParams answerLp = new LinearLayout.LayoutParams(-1,-2);
         answerLp.setMargins(0, dp(4), 0, dp(7));
         messages.addView(answerLine, answerLp);
