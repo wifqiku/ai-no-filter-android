@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
             body.put("model", model);
             body.put("stream", true);
             JSONArray msgs = new JSONArray();
-            msgs.put(new JSONObject().put("role","system").put("content","Jawab dalam Bahasa Indonesia secara jelas, jujur, dan kontekstual. Bahas topik sensitif untuk tujuan edukasi, analisis, sejarah, jurnalistik, atau pencegahan. Jangan memberi instruksi praktis yang memfasilitasi tindakan berbahaya atau melanggar hukum."));
+            msgs.put(new JSONObject().put("role","system").put("content","Jawab dalam Bahasa Indonesia yang alami, rapi, jelas, dan enak dibaca. Gunakan paragraf pendek dan susunan yang teratur. Gunakan format tebal hanya pada judul atau hal penting bila benar-benar diperlukan; jangan berlebihan dan jangan menampilkan tanda Markdown mentah seperti dua tanda bintang. Hindari daftar panjang jika jawaban singkat sudah cukup. Jawab jujur dan kontekstual. Bahas topik sensitif untuk tujuan edukasi, analisis, sejarah, jurnalistik, atau pencegahan. Jangan memberi instruksi praktis yang memfasilitasi tindakan berbahaya atau melanggar hukum."));
             for(int i=0;i<conversation.length();i++) msgs.put(conversation.getJSONObject(i));
             body.put("messages", msgs);
             conn = (HttpURLConnection)new URL(endpoint).openConnection();
