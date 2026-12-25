@@ -284,11 +284,13 @@ public class MainActivity extends Activity {
     }
 
     private String explainError(int code, String raw) {
-        if (code == 401) return "API key tidak valid. Periksa kembali kunci di Setelan.";
-        if (code == 402 || code == 429) return "Kuota gratis model sedang habis atau server sedang padat. Coba lagi nanti; aplikasi tidak akan beralih ke model berbayar.";
-        if (code == 404) return "Model atau endpoint tidak ditemukan. Periksa Model ID dan endpoint.";
-        if (code >= 500) return "Server penyedia AI sedang bermasalah. Coba beberapa saat lagi.";
-        return "Permintaan ditolak (HTTP "+code+"). Periksa API key atau coba lagi nanti.";
+        String detail = raw == null ? "" : raw.trim();
+        if (detail.length() > 700) detail = detail.substring(0, 700) + "...";
+        if (code == 401) return "API key ditolak (HTTP 401). Pastikan key berasal dari OpenRouter dan masih aktif. " + detail;
+        if (code == 402 || code == 429) return "Kuota gratis model sedang habis atau server sedang padat. Tidak ada layanan berbayar yang akan diaktifkan otomatis. " + detail;
+        if (code == 404) return "OpenRouter membalas HTTP 404. Model ID aplikasi: " + model + ". Detail server: " + detail;
+        if (code >= 500) return "Server penyedia AI sedang bermasalah (HTTP " + code + "). " + detail;
+        return "Permintaan ditolak (HTTP " + code + "). Detail server: " + detail;
     }
 
     private SecretKey getOrCreateSecretKey() throws Exception {
